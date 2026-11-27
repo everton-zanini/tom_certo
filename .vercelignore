@@ -1,0 +1,9 @@
+.agents
+.claude
+.env*
+!.env.example
+*.zip
+*.txt
+*.tsbuildinfo
+coverage
+docker-compose.yml
