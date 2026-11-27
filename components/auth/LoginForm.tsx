@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { authenticate } from "@/services/auth.actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,7 @@ import { useLoadingOverlay } from "@/components/providers/loading-overlay-provid
 export function LoginForm() {
   const { show, hide } = useLoadingOverlay();
   const [errorMessage, formAction, isPending] = useActionState(authenticate, undefined);
+  const callbackUrl = useSearchParams().get("callbackUrl") ?? "";
 
   useEffect(() => {
     if (isPending) {
@@ -20,6 +22,7 @@ export function LoginForm() {
 
   return (
     <form action={formAction} className="flex flex-col gap-4">
+      <input type="hidden" name="callbackUrl" value={callbackUrl} />
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required />

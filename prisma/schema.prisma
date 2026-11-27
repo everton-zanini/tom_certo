@@ -25,12 +25,12 @@ enum PlaylistVisibility {
 }
 
 model User {
-  id           String   @id @default(cuid())
+  id           String  @id @default(cuid())
   name         String
-  email        String   @unique
+  email        String  @unique
   passwordHash String
-  role         Role     @default(MEMBRO)
-  active       Boolean  @default(true)
+  role         Role    @default(MEMBRO)
+  active       Boolean @default(true)
   tom          String?
 
   accounts  Account[]
@@ -139,7 +139,8 @@ model Playlist {
   responsavelId String
   responsavel   User   @relation("PlaylistOwner", fields: [responsavelId], references: [id], onDelete: Restrict)
 
-  songs PlaylistSong[]
+  songs     PlaylistSong[]
+  metronome Metronome?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -154,7 +155,7 @@ model PlaylistSong {
   playlistId String
   songId     String
   ordem      Int
-  notas      String?  @db.Text
+  notas      String? @db.Text
   tom        String?
 
   playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
@@ -178,4 +179,16 @@ model Favorite {
 
   @@unique([userId, songId])
   @@index([songId])
+}
+
+// Metrônomo sincronizado do modo apresentação. Uma linha por repertório (upsert):
+// guarda só a agenda (bpm, compasso, início); cada aparelho calcula as batidas localmente.
+model Metronome {
+  id          String    @id @default(cuid())
+  playlistId  String    @unique
+  playlist    Playlist  @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  bpm         Int       @default(72)
+  beatsPerBar Int       @default(4)
+  startAt     DateTime?
+  updatedAt   DateTime  @updatedAt
 }
