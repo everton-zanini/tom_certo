@@ -12,6 +12,8 @@ export type MetronomeSnapshot = {
 };
 
 const POLL_MS = 1000;
+/** Rodando, a agenda já está no aparelho: polling mais espaçado poupa cota do banco. */
+const POLL_RUNNING_MS = 3000;
 const POLL_HIDDEN_MS = 5000;
 const MAX_SAMPLES = 10;
 const MUTED_STORAGE_KEY = "tomcerto:metronomeMuted";
@@ -29,6 +31,11 @@ export function useMetronomeSync(id: string | null) {
   const [error, setError] = useState<string | null>(null);
   const samplesRef = useRef<ClockSample[]>([]);
   const offsetRef = useRef(0);
+  const runningRef = useRef(false);
+
+  useEffect(() => {
+    runningRef.current = state?.startAt != null;
+  }, [state?.startAt]);
 
   const serverNow = useCallback(() => clientNow() + offsetRef.current, []);
 
@@ -70,7 +77,10 @@ export function useMetronomeSync(id: string | null) {
       } catch {
         // rede instável: mantém o último estado e tenta de novo
       }
-      if (!cancelled) timer = setTimeout(poll, document.hidden ? POLL_HIDDEN_MS : POLL_MS);
+      if (!cancelled) {
+        const delay = document.hidden ? POLL_HIDDEN_MS : runningRef.current ? POLL_RUNNING_MS : POLL_MS;
+        timer = setTimeout(poll, delay);
+      }
     }
 
     poll();
@@ -145,6 +155,12 @@ export function useMetronomeAudio(state: MetronomeSnapshot | null, serverNow: ()
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!Ctx) return;
       ctxRef.current = new Ctx();
+      // iOS só libera o áudio de fato após tocar algo dentro do gesto.
+      const buffer = ctxRef.current.createBuffer(1, 1, 22050);
+      const src = ctxRef.current.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctxRef.current.destination);
+      src.start(0);
     }
     void ctxRef.current.resume();
     setUnlocked(true);
@@ -170,13 +186,15 @@ export function useMetronomeAudio(state: MetronomeSnapshot | null, serverNow: ()
     const LOOKAHEAD_MS = 120;
     const interval = beatIntervalMs(bpm);
     let lastScheduled = -1;
+    // Compensa a latência de saída (ex.: fone Bluetooth) para o som sair junto dos outros.
+    const outputLatencyMs = ((ctx.outputLatency || ctx.baseLatency || 0) as number) * 1000;
 
     const tick = () => {
       if (ctx.state === "suspended") void ctx.resume();
       const now = serverNow();
       let next = Math.max(lastScheduled + 1, Math.ceil((now - startAt) / interval));
-      while (beatTime(next, startAt, bpm) < now + LOOKAHEAD_MS) {
-        const delay = beatTime(next, startAt, bpm) - now;
+      while (beatTime(next, startAt, bpm) - outputLatencyMs < now + LOOKAHEAD_MS) {
+        const delay = beatTime(next, startAt, bpm) - now - outputLatencyMs;
         if (next >= 0 && delay >= -5) {
           click(ctx, ctx.currentTime + Math.max(0, delay) / 1000, next % beatsPerBar === 0);
         }
