@@ -17,6 +17,7 @@ import { NotaColorPicker } from "@/components/playlist/NotaColorPicker";
 import type { NotaCorValue } from "@/lib/nota-colors";
 import { CHORD_COLOR_STORAGE_KEY, getChordColorClass } from "@/lib/chord-colors";
 import type { PerformSong } from "@/services/perform.actions";
+import { MetronomeControl } from "@/components/metronome/MetronomeControl";
 
 const FONT_SIZE_STORAGE_KEY = "tomcerto:fontSize";
 const SPEED_STORAGE_KEY = "tomcerto:teleprompterSpeed";
@@ -35,11 +36,13 @@ export function SongViewer({
   initialLines,
   favorited,
   performNav,
+  isAdmin = false,
 }: {
   song: SongViewerSong;
   initialLines: ParsedLine[];
   favorited: boolean;
   performNav?: { playlistId: string; songs: PerformSong[]; initialIndex: number };
+  isAdmin?: boolean;
 }) {
   const [currentSong, setCurrentSong] = useState(song);
   const [currentLines, setCurrentLines] = useState(initialLines);
@@ -182,6 +185,9 @@ export function SongViewer({
             {teleprompterPlaying ? <Pause className="size-4" /> : <Play className="size-4" />}
             Rolagem
           </Button>
+          {performNav && (
+            <MetronomeControl playlistId={performNav.playlistId} isAdmin={isAdmin} container={containerRef} />
+          )}
           <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
           <Button
             variant={showMore ? "secondary" : "outline"}

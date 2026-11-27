@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Image from "next/image";
 import { LoginForm } from "@/components/auth/LoginForm";
 
@@ -9,7 +10,9 @@ export default function LoginPage() {
         <h1 className="text-3xl font-bold tracking-tight">Tom Certo</h1>
         <p className="text-sm text-muted-foreground">Entre para ver suas cifras e repertórios</p>
       </div>
-      <LoginForm />
+      <Suspense>
+        <LoginForm />
+      </Suspense>
     </div>
   );
 }
