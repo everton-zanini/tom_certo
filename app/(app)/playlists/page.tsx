@@ -13,7 +13,7 @@ export default async function PlaylistsPage({
 }) {
   const { page: pageParam, date: dateParam } = await searchParams;
   const page = Number(pageParam) || 1;
-  const date = dateParam ? new Date(`${dateParam}T00:00:00`) : undefined;
+  const date = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : undefined;
 
   const [session, { playlists, totalPages }] = await Promise.all([
     auth(),

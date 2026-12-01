@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Textarea } from "@/components/ui/textarea";
 import { updatePlaylistSongNotes } from "@/services/playlist.actions";
 import { useLoadingOverlay } from "@/components/providers/loading-overlay-provider";
+import { formatDate } from "@/lib/datetime";
 
 export type NotaAdminItem = {
   playlistId: string;
@@ -14,10 +15,6 @@ export type NotaAdminItem = {
   song: { titulo: string; artista: string | null };
   playlist: { nome: string; data: Date };
 };
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(date);
-}
 
 function NotaRow({ item }: { item: NotaAdminItem }) {
   const [notas, setNotas] = useState(item.notas ?? "");
