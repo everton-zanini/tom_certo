@@ -10,20 +10,32 @@ import { BLOCK_DEFS, parseCifra } from "@/lib/cifra/parser";
 const CHORDS_EXAMPLE = "G       D\nGrande é o Senhor";
 const OBSERVACAO_EXAMPLE = "> Repetir com calma\n< Só teclado";
 
-export function CifraHelpDialog() {
-  const [open, setOpen] = useState(false);
+export function CifraHelpDialog({
+  open: openProp,
+  onOpenChange,
+  hideTrigger = false,
+}: {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
+} = {}) {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = onOpenChange ?? setOpenState;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Ajuda sobre a cifra"
-        onClick={() => setOpen(true)}
-      >
-        <CircleHelp className="size-4" />
-      </Button>
+      {!hideTrigger && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Ajuda sobre a cifra"
+          onClick={() => setOpen(true)}
+        >
+          <CircleHelp className="size-4" />
+        </Button>
+      )}
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Como escrever a cifra</DialogTitle>
