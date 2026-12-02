@@ -3,18 +3,9 @@ import { auth } from "@/lib/auth";
 import { getPlaylist } from "@/services/playlist.actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime as formatDate } from "@/lib/datetime";
 import { ShareSheet } from "@/components/share/ShareSheet";
 import { PublishPlaylistButton } from "@/components/playlist/PublishPlaylistButton";
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 export default async function PlaylistPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole } from "@/lib/authz";
 import { playlistSchema, playlistSongNotesSchema, playlistSongTomSchema } from "@/types/schemas/playlist.schema";
 import { buildLinksOnly, buildNamesOnly, buildPlaylistMessage } from "@/lib/share/build-message";
+import { appDayRange } from "@/lib/datetime";
 
 export async function createPlaylist(input: unknown) {
   const session = await requireRole("ADMIN");
@@ -129,7 +130,7 @@ const PLAYLISTS_PAGE_SIZE = 12;
 
 export async function listPlaylists(filters?: {
   upcoming?: boolean;
-  date?: Date;
+  date?: string; // "YYYY-MM-DD" em horário de Brasília
   page?: number;
 }) {
   const session = await requireAuth();
@@ -137,10 +138,7 @@ export async function listPlaylists(filters?: {
   const page = filters?.page && filters.page > 0 ? filters.page : 1;
 
   const dateRange = filters?.date
-    ? (() => {
-        const start = new Date(filters.date!.toDateString());
-        return { gte: start, lt: new Date(start.getTime() + 24 * 60 * 60 * 1000) };
-      })()
+    ? appDayRange(filters.date)
     : filters?.upcoming
       ? // ainda não apresentado: data do repertório + 1 dia > agora
         { gt: new Date(Date.now() - 24 * 60 * 60 * 1000) }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { formatDateTime as formatDate } from "@/lib/datetime";
 
 export type PlaylistCardData = {
   id: string;
@@ -10,16 +11,6 @@ export type PlaylistCardData = {
   visibility: "DRAFT" | "PUBLISHED";
   _count: { songs: number };
 };
-
-function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-}
 
 export function PlaylistCard({ playlist }: { playlist: PlaylistCardData }) {
   return (

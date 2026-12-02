@@ -13,24 +13,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useLoadingOverlay } from "@/components/providers/loading-overlay-provider";
+import { fromAppDateTime, toAppDateTimeParts } from "@/lib/datetime";
 
 function toDateInputValue(date?: Date): string {
-  const d = date ?? new Date();
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return toAppDateTimeParts(date ?? new Date()).date;
 }
 
 function toTimeInputValue(date?: Date): string {
   if (!date) return "19:00";
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${hours}:${minutes}`;
-}
-
-function combineDateTime(dateStr: string, timeStr: string): Date {
-  return new Date(`${dateStr}T${timeStr || "00:00"}:00`);
+  return toAppDateTimeParts(date).time;
 }
 
 const formSchema = playlistSchema
@@ -66,7 +57,7 @@ export function PlaylistForm({
 
   function onSubmit(values: FormValues) {
     const { data, horario, ...rest } = values;
-    const payload: PlaylistInput = { ...rest, data: combineDateTime(data, horario ?? "00:00") };
+    const payload: PlaylistInput = { ...rest, data: fromAppDateTime(data, horario ?? "00:00") };
 
     startTransition(async () => {
       await runWithOverlay(async () => {

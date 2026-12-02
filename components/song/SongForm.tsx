@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -8,11 +8,11 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { songSchema, type SongInput } from "@/types/schemas/song.schema";
 import { createSong, updateSong } from "@/services/song.actions";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CifraHelpDialog } from "@/components/song/CifraHelpDialog";
+import { SongFormFab } from "@/components/song/SongFormFab";
 import { useLoadingOverlay } from "@/components/providers/loading-overlay-provider";
 
 const formSchema = songSchema
@@ -34,6 +34,7 @@ export function SongForm({
   const router = useRouter();
   const { runWithOverlay } = useLoadingOverlay();
   const [isPending, startTransition] = useTransition();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const {
     register,
@@ -81,7 +82,7 @@ export function SongForm({
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4 pb-24">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="titulo">Título</Label>
@@ -139,17 +140,13 @@ export function SongForm({
           <Textarea id="observacoes" rows={3} {...register("observacoes")} />
         </div>
         <div className="flex flex-col gap-2 sm:col-span-2">
-          <div className="flex items-center gap-1">
-            <Label htmlFor="cifra">Cifra (cole o texto com acordes acima da letra)</Label>
-            <CifraHelpDialog />
-          </div>
+          <Label htmlFor="cifra">Cifra (cole o texto com acordes acima da letra)</Label>
+          <CifraHelpDialog open={helpOpen} onOpenChange={setHelpOpen} hideTrigger />
           <Textarea id="cifra" rows={16} className="font-mono" {...register("cifra")} />
           {errors.cifra && <p className="text-sm text-destructive">{errors.cifra.message}</p>}
         </div>
       </div>
-      <Button type="submit" disabled={isPending} className="self-start">
-        {isPending ? "Salvando..." : "Salvar música"}
-      </Button>
+      <SongFormFab isPending={isPending} onHelp={() => setHelpOpen(true)} />
     </form>
   );
 }
