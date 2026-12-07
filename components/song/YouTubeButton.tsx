@@ -24,7 +24,7 @@ export function YouTubeButton({ url }: { url: string }) {
         <DialogHeader>
           <DialogTitle>Vídeo</DialogTitle>
         </DialogHeader>
-        {open && embedUrl ? (
+        {open && embedUrl && (
           <div className="aspect-video w-full overflow-hidden rounded-md">
             <iframe
               src={embedUrl}
@@ -33,11 +33,10 @@ export function YouTubeButton({ url }: { url: string }) {
               allowFullScreen
             />
           </div>
-        ) : (
-          <a href={url} target="_blank" rel="noopener noreferrer" className="text-sm underline">
-            Abrir no YouTube
-          </a>
         )}
+        <a href={url} target="_blank" rel="noopener noreferrer" className="text-sm underline">
+          Abrir no YouTube
+        </a>
       </DialogContent>
     </Dialog>
   );
