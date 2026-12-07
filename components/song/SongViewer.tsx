@@ -8,9 +8,9 @@ import { FontSizeControl } from "@/components/song/FontSizeControl";
 import { TeleprompterControls, useTeleprompter } from "@/components/song/Teleprompter";
 import { YouTubeButton } from "@/components/song/YouTubeButton";
 import { FavoriteButton } from "@/components/song/FavoriteButton";
-import { CopyLinkButton } from "@/components/song/CopyLinkButton";
+import Link from "next/link";
 import { FullscreenToggle } from "@/components/song/FullscreenToggle";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { transposeChord, transposeLines } from "@/lib/cifra/transpose";
 import type { ParsedLine } from "@/lib/cifra/parser";
 import { NotaColorPicker } from "@/components/playlist/NotaColorPicker";
@@ -60,10 +60,15 @@ export function SongViewer({
   const [showMore, setShowMore] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const displayLines = useMemo(
-    () => transposeLines(currentLines, transposeSteps),
-    [currentLines, transposeSteps]
-  );
+  const displayLines = useMemo(() => {
+    const lines = transposeLines(currentLines, transposeSteps);
+    if (!projectionMode) return lines;
+    // Projeção: [..] e {..} são instruções para músicos; some a linha que só tinha isso.
+    return lines.flatMap((l) => {
+      const lyrics = l.lyrics.replace(/\[[^\]]*\]|\{[^}]*\}/g, "");
+      return l.lyrics.trim() && !lyrics.trim() ? [] : [{ ...l, lyrics }];
+    });
+  }, [currentLines, transposeSteps, projectionMode]);
   const displayKey = transposeChord(currentSong.tomAtual, transposeSteps);
 
   useTeleprompter(containerRef, teleprompterSpeed, teleprompterPlaying);
@@ -150,6 +155,15 @@ export function SongViewer({
     <div className="flex flex-1 flex-col">
       <div className="border-b bg-background">
         <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+          {performNav && (
+            <Link
+              href={`/playlists/${performNav.playlistId}`}
+              aria-label="Voltar ao repertório"
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
+            >
+              <ChevronLeft className="size-5" />
+            </Link>
+          )}
           <span
             aria-label={`Tom ${displayKey}`}
             className="flex min-w-14 items-center justify-center rounded-lg bg-primary px-2 py-1.5 text-3xl leading-none font-bold text-primary-foreground"
@@ -184,6 +198,7 @@ export function SongViewer({
             Rolagem
           </Button>
           <FullscreenToggle isFullscreen={isFullscreen} onToggle={toggleFullscreen} />
+          {currentSong.linkYoutube && <YouTubeButton key={currentSong.id} url={currentSong.linkYoutube} />}
           <Button
             variant={showMore ? "secondary" : "outline"}
             size="sm"
@@ -212,8 +227,6 @@ export function SongViewer({
               speed={teleprompterSpeed}
               onSpeedChange={handleSpeedChange}
             />
-            {currentSong.linkYoutube && <YouTubeButton url={currentSong.linkYoutube} />}
-            <CopyLinkButton />
           </div>
         )}
       </div>
