@@ -275,3 +275,69 @@ describe("parseCifra blocks", () => {
     ]);
   });
 });
+
+describe("acordes após rótulo e entre parênteses", () => {
+  const texts = (line: string) => parseCifra(line)[0].chords.map((c) => c.text);
+
+  it("reconhece acordes depois de [rótulo] e {rótulo}", () => {
+    expect(isChordLine("[Intro] C#m7  A9  E")).toBe(true);
+    expect(texts("[Intro 2x] C#m7  A9  E")).toEqual(["[Intro 2x]", "C#m7", "A9", "E"]);
+    expect(isChordLine("{Solo} Am G")).toBe(true);
+  });
+
+  it("reconhece acordes entre parênteses com repetição", () => {
+    expect(texts("( C#m7  A9  E ) 2x")).toEqual(["(", "C#m7", "A9", "E", ")", "2x"]);
+    const line = "(C#m7  A9  E) 2x";
+    expect(parseCifra(line)[0].chords).toEqual([
+      { text: "(", column: 0 },
+      { text: "C#m7", column: 1 },
+      { text: "A9", column: 7 },
+      { text: "E", column: 11 },
+      { text: ")", column: 12 },
+      { text: "2x", column: 14 },
+    ]);
+  });
+
+  it("mantém extensões e não confunde letra", () => {
+    expect(texts("F7M(9)  (x2)")).toEqual(["F7M(9)", "(x2)"]);
+    expect(isChordLine("[Refrão] canta assim")).toBe(false);
+    expect(isChordLine("[Intro]")).toBe(false);
+  });
+});
+
+describe("notações brasileiras de acorde", () => {
+  it.each(["F#º", "C#°", "Bb°7", "C#m°/G", "C7+", "Bm5+", "Dm5+", "C#m7+", "E7-", "C#m7/5-", "B7/9b", "B7/#9", "D7/4/9", "Bb6/9", "D4/6/9", "Em4", "A5+/C#", "G7/9/11+", "Em5-/7"])(
+    "reconhece %s",
+    (token) => expect(isChordToken(token)).toBe(true)
+  );
+
+  it("reconhece prefixo de seção, comentário entre parênteses e ×", () => {
+    expect(isChordLine("Intro: F   Bb  Dm  C")).toBe(true);
+    expect(isChordLine("Intro 2x: D  G/B  A/C#")).toBe(true);
+    expect(isChordLine("INTERLÚDIO: C  G/B  Em   |  D  Bm")).toBe(true);
+    expect(isChordLine("(intro) G Bm C9 D")).toBe(true);
+    expect(isChordLine("        C  Bm   Em  |  D  Bm  (entrada da banda)")).toBe(true);
+    expect(isChordLine("( A9  E/G#  Gº  F#m7  A/B  E7/9 )")).toBe(true);
+    expect(isChordLine("( Em  C  G  D ) 2×")).toBe(true);
+    expect(isChordLine("   Em       Eb        G/D Db°")).toBe(true);
+  });
+
+  it("mantém colunas depois do prefixo", () => {
+    expect(parseCifra("Intro: F  C")[0].chords).toEqual([
+      { text: "Intro:", column: 0 },
+      { text: "F", column: 7 },
+      { text: "C", column: 10 },
+    ]);
+  });
+
+  it("não confunde letra", () => {
+    expect(isChordLine("Intro: canta assim")).toBe(false);
+    expect(isChordLine("(Falado)")).toBe(false);
+    expect(isChordLine("Coro:")).toBe(false);
+    expect(isChordLine("A luz, outrora apagada agora brilha")).toBe(false);
+  });
+
+  it("normaliza \\r solto", () => {
+    expect(parseCifra("D  Em\rletra").map((l) => l.lyrics)).toEqual(["letra"]);
+  });
+});

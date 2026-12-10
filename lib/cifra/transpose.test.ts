@@ -105,3 +105,14 @@ describe("transposeChord with parenthesized extensions", () => {
     expect(transposeChord("G5(9/11)", 2)).toBe("A5(9/11)");
   });
 });
+
+describe("transposeChord com extensões com barra e +/-/°", () => {
+  it.each([
+    ["B7/9b", "C#7/9b"],
+    ["D7/4/9", "E7/4/9"],
+    ["F#m7/5-", "G#m7/5-"],
+    ["A5+/C#", "B5+/D#"],
+    ["F#º", "G#º"],
+    ["C7+", "D7+"],
+  ])("%s +2 → %s", (from, to) => expect(transposeChord(from, 2)).toBe(to));
+});

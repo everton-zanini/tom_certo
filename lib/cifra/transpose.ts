@@ -23,7 +23,8 @@ const NOTE_TO_INDEX: Record<string, number> = {
   B: 11,
 };
 
-const CHORD_PARTS = /^([A-G](?:#|b)?)((?:[^/(]|\([^)]*\))*)(?:\/([A-G](?:#|b)?))?$/;
+// Quality may hold "(9)" groups and "/9"-style extensions; only "/<note>" is the bass.
+const CHORD_PARTS = /^([A-G](?:#|b)?)((?:[^/(]|\([^)]*\)|\/[#b]?\d)*)(?:\/([A-G](?:#|b)?))?$/;
 
 function shiftNote(note: string, semitones: number, preferFlat: boolean): string {
   const index = NOTE_TO_INDEX[note];
