@@ -22,6 +22,7 @@ export async function getPerformPlaylistData(playlistId: string) {
         titulo: song.titulo,
         artista: song.artista,
         tomAtual: song.tomAtual,
+        bpm: song.bpm,
         linkYoutube: song.linkYoutube,
       },
       lines,

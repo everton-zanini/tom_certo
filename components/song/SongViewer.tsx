@@ -13,6 +13,7 @@ import { FullscreenToggle } from "@/components/song/FullscreenToggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { transposeChord, transposeLines } from "@/lib/cifra/transpose";
 import type { ParsedLine } from "@/lib/cifra/parser";
+import { toProjectionLines } from "@/lib/cifra/projection";
 import { NotaColorPicker } from "@/components/playlist/NotaColorPicker";
 import type { NotaCorValue } from "@/lib/nota-colors";
 import { CHORD_COLOR_STORAGE_KEY, getChordColorClass } from "@/lib/chord-colors";
@@ -27,6 +28,7 @@ export type SongViewerSong = {
   titulo: string;
   artista: string | null;
   tomAtual: string;
+  bpm: number | null;
   linkYoutube: string | null;
 };
 
@@ -62,12 +64,7 @@ export function SongViewer({
 
   const displayLines = useMemo(() => {
     const lines = transposeLines(currentLines, transposeSteps);
-    if (!projectionMode) return lines;
-    // Projeção: [..] e {..} são instruções para músicos; some a linha que só tinha isso.
-    return lines.flatMap((l) => {
-      const lyrics = l.lyrics.replace(/\[[^\]]*\]|\{[^}]*\}/g, "");
-      return l.lyrics.trim() && !lyrics.trim() ? [] : [{ ...l, lyrics }];
-    });
+    return projectionMode ? toProjectionLines(lines) : lines;
   }, [currentLines, transposeSteps, projectionMode]);
   const displayKey = transposeChord(currentSong.tomAtual, transposeSteps);
 
@@ -170,18 +167,22 @@ export function SongViewer({
           >
             {displayKey}
           </span>
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate text-xl leading-tight font-bold">{currentSong.titulo}</h1>
-            {currentSong.artista && (
-              <p className="truncate text-sm text-muted-foreground">{currentSong.artista}</p>
-            )}
-          </div>
+          {currentSong.bpm && (
+            <span className="text-xl font-bold text-muted-foreground">{currentSong.bpm} BPM</span>
+          )}
+          <div className="flex-1" />
           <FavoriteButton
             key={currentSong.id}
             songId={currentSong.id}
             initialFavorited={currentFavorited}
             onChange={handleFavoriteChange}
           />
+        </div>
+        <div className="min-w-0 px-4 pb-2">
+          <h1 className="truncate text-xl leading-tight font-bold">{currentSong.titulo}</h1>
+          {currentSong.artista && (
+            <p className="truncate text-sm text-muted-foreground">{currentSong.artista}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5">
           {!projectionMode && (
@@ -261,7 +262,11 @@ export function SongViewer({
             onClick={(e) => e.stopPropagation()}
             className="pt-safe sticky top-0 z-50 -mx-4 -mt-4 mb-4 border-b bg-background/95 px-4 py-3 text-center backdrop-blur"
           >
-            <p className="text-lg font-bold">{currentSong.titulo}<span className="ml-2 text-primary">{displayKey}</span></p>
+            <p className="text-lg font-bold">
+              <span className="text-primary">{displayKey}</span>
+              {currentSong.bpm && <span className="text-muted-foreground"> · {currentSong.bpm} BPM</span>}
+            </p>
+            <p className="text-lg font-bold">{currentSong.titulo}</p>
             {currentSong.artista && <p className="text-sm text-muted-foreground">{currentSong.artista}</p>}
           </div>
         )}
