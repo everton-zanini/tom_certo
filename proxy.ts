@@ -20,6 +20,6 @@ export default auth((req) => {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|api/version|api/metronomo|_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|offline|.*\\.png$).*)",
+    "/((?!api/auth|api/version|api/metronomo|api/repertorio|_next/static|_next/image|favicon.ico|manifest\\.webmanifest|sw\\.js|offline|.*\\.png$).*)",
   ],
 };

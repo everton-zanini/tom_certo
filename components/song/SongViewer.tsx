@@ -17,7 +17,10 @@ import { toProjectionLines } from "@/lib/cifra/projection";
 import { NotaColorPicker } from "@/components/playlist/NotaColorPicker";
 import type { NotaCorValue } from "@/lib/nota-colors";
 import { CHORD_COLOR_STORAGE_KEY, getChordColorClass } from "@/lib/chord-colors";
-import type { PerformSong } from "@/services/perform.actions";
+import { getPerformPlaylistData, type PerformSong } from "@/services/perform.actions";
+import { toast } from "sonner";
+
+const SYNC_EVERY_MS = 15_000;
 
 const FONT_SIZE_STORAGE_KEY = "tomcerto:fontSize";
 const SPEED_STORAGE_KEY = "tomcerto:teleprompterSpeed";
@@ -41,7 +44,7 @@ export function SongViewer({
   song: SongViewerSong;
   initialLines: ParsedLine[];
   favorited: boolean;
-  performNav?: { playlistId: string; songs: PerformSong[]; initialIndex: number };
+  performNav?: { playlistId: string; songs: PerformSong[]; initialIndex: number; stamp: string | null };
   isAdmin?: boolean;
 }) {
   const [currentSong, setCurrentSong] = useState(song);
@@ -140,6 +143,53 @@ export function SongViewer({
     if (containerRef.current) containerRef.current.scrollTop = 0;
     window.history.replaceState(null, "", `/perform/${performNav.playlistId}/${target.song.id}`);
   }
+
+  // Admin editou o repertório/músicas: troca os dados sem remontar (mantém tela cheia).
+  const currentSongIdRef = useRef(currentSong.id);
+  useEffect(() => {
+    currentSongIdRef.current = currentSong.id;
+  }, [currentSong.id]);
+  const playlistId = performNav?.playlistId;
+  const initialStamp = performNav?.stamp;
+  useEffect(() => {
+    if (!playlistId || !initialStamp) return;
+    let stamp = initialStamp;
+    let busy = false;
+    async function sync() {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const res = await fetch(`/api/repertorio/${playlistId}/versao`, { cache: "no-store" });
+        if (!res.ok) return;
+        const { stamp: latest } = (await res.json()) as { stamp: string };
+        if (latest === stamp) return;
+        const songs = await getPerformPlaylistData(playlistId!);
+        stamp = latest;
+        setPerformSongs(songs);
+        const i = songs.findIndex((s) => s.song.id === currentSongIdRef.current);
+        if (i >= 0) {
+          setIndex(i);
+          setCurrentSong(songs[i].song);
+          setCurrentLines(songs[i].lines);
+          setCurrentFavorited(songs[i].favorited);
+        } else {
+          // Música atual saiu do repertório: continua na tela; anterior/próxima já usam a lista nova.
+          setIndex((prev) => Math.max(0, Math.min(prev, songs.length - 1)));
+        }
+        toast("Repertório atualizado");
+      } catch {
+        // Offline ou falha passageira: tenta de novo na próxima checagem.
+      } finally {
+        busy = false;
+      }
+    }
+    const interval = setInterval(sync, SYNC_EVERY_MS);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [playlistId, initialStamp]);
 
   function handleFavoriteChange(next: boolean) {
     setCurrentFavorited(next);
